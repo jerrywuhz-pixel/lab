@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>期权操作复盘记录</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Options Journal</p>
+          <h1>期权操作复盘记录</h1>
+          <p class="hero-copy">
+            记录开仓、平仓、复盘和到期提醒，先把你的交易流程固化下来，后续再逐步演进成微信小程序。
+          </p>
+        </div>
+        <div class="hero-card">
+          <div>
+            <span class="hero-label">提醒节点</span>
+            <strong>D-14 / D-7 / 到期日</strong>
+          </div>
+          <div>
+            <span class="hero-label">记录方式</span>
+            <strong>开仓与平仓/复盘拆分</strong>
+          </div>
+        </div>
+      </header>
+
+      <main class="grid">
+        <section class="panel span-all">
+          <div class="panel-header">
+            <h2>统计看板</h2>
+          </div>
+          <div id="statsSummary" class="stats-grid"></div>
+          <div class="stats-splits">
+            <div class="stats-block">
+              <h3>按策略</h3>
+              <div id="strategyStats" class="mini-table empty-state">暂无数据</div>
+            </div>
+            <div class="stats-block">
+              <h3>按标的</h3>
+              <div id="tickerStats" class="mini-table empty-state">暂无数据</div>
+            </div>
+            <div class="stats-block span-2-desktop">
+              <h3>按月份</h3>
+              <div id="monthlyStats" class="mini-table empty-state">暂无数据</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel span-all">
+          <div class="panel-header stacked-mobile">
+            <h2>批量处理工作台</h2>
+            <div class="toolbar">
+              <button id="jumpExpiredBtn" class="ghost-btn" type="button">查看已过期未补完</button>
+              <button id="jumpReviewBtn" class="ghost-btn" type="button">查看待补复盘</button>
+            </div>
+          </div>
+          <div class="workflow-grid">
+            <div class="workflow-panel">
+              <div class="panel-header">
+                <h3>已过期未补完</h3>
+              </div>
+              <div id="expiredWorkflow" class="mini-table empty-state">暂无数据</div>
+            </div>
+            <div class="workflow-panel">
+              <div class="panel-header">
+                <h3>待补复盘</h3>
+              </div>
+              <div id="reviewWorkflow" class="mini-table empty-state">暂无数据</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel panel-accent">
+          <div class="panel-header">
+            <h2>到期提醒</h2>
+            <button id="refreshBtn" class="ghost-btn">刷新</button>
+          </div>
+          <div id="reminderList" class="reminder-list empty-state">暂无提醒</div>
+        </section>
+
+        <section class="panel panel-accent">
+          <div class="panel-header">
+            <h2>导入 Excel</h2>
+          </div>
+          <form id="importForm" class="form-grid">
+            <label class="span-2">
+              文件路径
+              <input id="importPath" name="filePath" value="/Users/ruifeng/Downloads/期权操作记录.xlsx" required />
+            </label>
+            <label>
+              导入模式
+              <select name="mode">
+                <option value="append">追加导入并自动去重</option>
+                <option value="replace">清空现有数据后重建</option>
+              </select>
+            </label>
+            <div class="import-actions">
+              <button class="primary-btn" type="submit">开始导入</button>
+            </div>
+            <div id="importResult" class="muted import-result span-2">
+              支持导入你当前 Excel 里的 `收租表` 和 `做多表`。
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>新增开仓记录</h2>
+          </div>
+          <form id="openTradeForm" class="form-grid">
+            <label>
+              策略类型
+              <select name="strategyBucket" required>
+                <option value="INCOME">收租</option>
+                <option value="LONG">做多</option>
+              </select>
+            </label>
+            <label>
+              方向
+              <select name="positionSide" required>
+                <option value="SELL">Sell</option>
+                <option value="BUY">Buy</option>
+              </select>
+            </label>
+            <label>
+              标的
+              <input name="ticker" placeholder="TSLA" required />
+            </label>
+            <label>
+              期权类型
+              <select name="optionType" required>
+                <option value="CALL">CALL</option>
+                <option value="PUT">PUT</option>
+              </select>
+            </label>
+            <label>
+              事件标签
+              <input name="eventTag" placeholder="财报 / 抄底 / 收租" />
+            </label>
+            <label>
+              行权价
+              <input name="strike" type="number" step="0.01" required />
+            </label>
+            <label>
+              到期日
+              <input name="expirationDate" type="date" required />
+            </label>
+            <label>
+              开仓日
+              <input name="openDate" type="date" required />
+            </label>
+            <label>
+              数量
+              <input name="quantity" type="number" min="1" step="1" required />
+            </label>
+            <label>
+              开仓权利金
+              <input name="openPremium" type="number" step="0.01" required />
+            </label>
+            <label>
+              开仓手续费
+              <input name="openFee" type="number" step="0.01" value="0" />
+            </label>
+            <label>
+              保证金/资金占用
+              <input name="collateral" type="number" step="0.01" placeholder="留空则自动估算" />
+            </label>
+            <label class="span-2">
+              开仓逻辑
+              <textarea name="thesis" rows="3" placeholder="为什么做这笔单？看对了什么？"></textarea>
+            </label>
+            <label class="span-2">
+              交易计划
+              <textarea name="plan" rows="3" placeholder="止盈/止损/展期或持有计划"></textarea>
+            </label>
+            <label class="span-2">
+              备注
+              <textarea name="notes" rows="2" placeholder="补充信息"></textarea>
+            </label>
+            <button class="primary-btn span-2" type="submit">保存开仓记录</button>
+          </form>
+        </section>
+
+        <section class="panel span-all">
+          <div class="panel-header stacked-mobile">
+            <h2>记录管理</h2>
+            <div class="toolbar">
+              <select id="statusFilter">
+                <option value="ALL">全部状态</option>
+                <option value="OPEN">仅看持仓中</option>
+                <option value="CLOSED">仅看已平仓</option>
+                <option value="EXPIRED_OPEN">仅看已过期未补完</option>
+                <option value="NEEDS_REVIEW">仅看待补复盘</option>
+              </select>
+              <input id="tickerFilter" placeholder="筛选标的，如 TSLA" />
+            </div>
+          </div>
+          <div id="tradeList" class="trade-list empty-state">还没有记录，先新增一笔开仓吧。</div>
+        </section>
+      </main>
+    </div>
+
+    <template id="tradeCardTemplate">
+      <article class="trade-card">
+        <div class="trade-card-top">
+          <div>
+            <div class="trade-title-row">
+              <h3 class="trade-title"></h3>
+              <span class="badge strategy-badge"></span>
+              <span class="badge status-badge"></span>
+              <span class="badge reminder-badge hidden"></span>
+            </div>
+            <p class="trade-subtitle"></p>
+          </div>
+          <div class="trade-metrics"></div>
+        </div>
+        <div class="trade-details"></div>
+        <div class="trade-notes"></div>
+        <div class="trade-actions"></div>
+      </article>
+    </template>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

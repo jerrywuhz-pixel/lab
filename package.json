@@ -1,0 +1,9 @@
+{
+  "name": "options-review-tool",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A lightweight web tool for U.S. options trade journaling and review.",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
