@@ -79,6 +79,34 @@ git branch -M main
 git push -u origin main
 ```
 
+## GitHub Pages
+
+如果你想直接使用 GitHub 的静态托管服务，请启用 `GitHub Pages` 并将发布目录指向：
+
+```text
+/docs
+```
+
+静态版入口位于：
+
+```text
+docs/index.html
+```
+
+GitHub Pages 版特点：
+
+- 不依赖 Node 服务端
+- 数据保存在当前浏览器 `localStorage`
+- 支持浏览器内上传 Excel 导入
+- 支持导出 JSON 备份
+- 适合个人先在线使用
+
+限制：
+
+- 数据不会自动跨设备同步
+- 清空浏览器数据后，本地记录会丢失
+- 如果要跨设备共享，后续仍建议回到后端数据库方案
+
 ## 在线部署
 
 项目已包含 [Render](https://render.com/) 的部署配置文件 `render.yaml`。
