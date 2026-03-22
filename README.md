@@ -47,11 +47,19 @@ http://127.0.0.1:3000
 
 ## 数据存储
 
-数据保存在：
+当前主存储为 SQLite：
+
+```text
+data/app.db
+```
+
+兼容旧版 JSON：
 
 ```text
 data/trades.json
 ```
+
+首次启动时，如果数据库为空且存在旧版 `trades.json`，服务会自动迁移历史数据到 SQLite。
 
 ## GitHub 发布
 
@@ -84,6 +92,17 @@ git push -u origin main
 5. Render 会自动识别 `render.yaml` 并创建服务
 
 部署完成后就可以通过公网 URL 访问。
+
+## 持久化说明
+
+当前项目已经从 JSON 文件升级到 SQLite，本地使用会更稳。
+
+但如果部署到 Render 的免费 Web Service，文件系统仍然不是长期持久化存储，服务重建后数据库文件可能丢失。
+
+如果准备长期在线使用，下一步建议：
+
+- 改成 Render Disk 持久卷
+- 或改成 PostgreSQL / Supabase / Neon 这类外部数据库
 
 ## 后续建议
 

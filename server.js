@@ -3,15 +3,18 @@ const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 const { randomUUID } = require("crypto");
+const { DatabaseSync } = require("node:sqlite");
 
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
 const PUBLIC_DIR = path.join(__dirname, "public");
 const DATA_DIR = path.join(__dirname, "data");
-const DATA_FILE = path.join(DATA_DIR, "trades.json");
+const LEGACY_DATA_FILE = path.join(DATA_DIR, "trades.json");
+const DB_FILE = path.join(DATA_DIR, "app.db");
 let mutationQueue = Promise.resolve();
+let database;
 
-ensureDataFile();
+initializeDatabase();
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -283,23 +286,74 @@ function serveStatic(req, res, url) {
   });
 }
 
-function ensureDataFile() {
+function initializeDatabase() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
 
-  if (!fs.existsSync(DATA_FILE)) {
-    fs.writeFileSync(DATA_FILE, "[]\n", "utf8");
+  database = new DatabaseSync(DB_FILE);
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS trades (
+      id TEXT PRIMARY KEY,
+      payload TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  `);
+
+  migrateLegacyJsonIfNeeded();
+}
+
+function migrateLegacyJsonIfNeeded() {
+  const countRow = database.prepare("SELECT COUNT(*) AS count FROM trades").get();
+  if (countRow.count > 0) {
+    return;
   }
+
+  if (!fs.existsSync(LEGACY_DATA_FILE)) {
+    return;
+  }
+
+  const raw = fs.readFileSync(LEGACY_DATA_FILE, "utf8").trim();
+  if (!raw) {
+    return;
+  }
+
+  const legacyTrades = JSON.parse(raw);
+  if (!Array.isArray(legacyTrades) || !legacyTrades.length) {
+    return;
+  }
+
+  writeTrades(legacyTrades);
 }
 
 function readTrades() {
-  const raw = fs.readFileSync(DATA_FILE, "utf8");
-  return JSON.parse(raw);
+  const rows = database.prepare("SELECT payload FROM trades ORDER BY updated_at ASC, id ASC").all();
+  return rows.map((row) => JSON.parse(row.payload));
 }
 
 function writeTrades(trades) {
-  fs.writeFileSync(DATA_FILE, `${JSON.stringify(trades, null, 2)}\n`, "utf8");
+  const statement = database.prepare(`
+    INSERT INTO trades (id, payload, updated_at)
+    VALUES (?, ?, ?)
+  `);
+
+  database.exec("BEGIN");
+  try {
+    database.exec("DELETE FROM trades");
+
+    for (const trade of trades) {
+      statement.run(
+        trade.id,
+        JSON.stringify(trade),
+        trade.updatedAt || trade.createdAt || new Date().toISOString(),
+      );
+    }
+
+    database.exec("COMMIT");
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 function mutateTrades(mutator) {
