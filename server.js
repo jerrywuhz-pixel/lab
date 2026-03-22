@@ -10,7 +10,8 @@ const HOST = process.env.HOST || "0.0.0.0";
 const PUBLIC_DIR = path.join(__dirname, "public");
 const DATA_DIR = path.join(__dirname, "data");
 const LEGACY_DATA_FILE = path.join(DATA_DIR, "trades.json");
-const DB_FILE = path.join(DATA_DIR, "app.db");
+const DB_DIR = process.env.DATA_DIR || DATA_DIR;
+const DB_FILE = process.env.DB_FILE || path.join(DB_DIR, "app.db");
 let mutationQueue = Promise.resolve();
 let database;
 
@@ -289,6 +290,10 @@ function serveStatic(req, res, url) {
 function initializeDatabase() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+
+  if (!fs.existsSync(DB_DIR)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
   }
 
   database = new DatabaseSync(DB_FILE);

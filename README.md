@@ -97,12 +97,17 @@ git push -u origin main
 
 当前项目已经从 JSON 文件升级到 SQLite，本地使用会更稳。
 
-但如果部署到 Render 的免费 Web Service，文件系统仍然不是长期持久化存储，服务重建后数据库文件可能丢失。
+Render 配置已经默认挂载持久卷：
 
-如果准备长期在线使用，下一步建议：
+- 挂载目录：`/var/data`
+- 数据库目录环境变量：`DATA_DIR=/var/data/options-review`
 
-- 改成 Render Disk 持久卷
-- 或改成 PostgreSQL / Supabase / Neon 这类外部数据库
+这样服务重建后，SQLite 数据库仍会保留在持久卷中。
+
+注意：
+
+- Render 持久卷不支持 `free` 套餐，所以 `render.yaml` 里使用的是 `starter`
+- 如果后面要多实例扩展，建议再升级到 PostgreSQL 这类外部数据库
 
 ## 后续建议
 
